@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reminder Pure-It Rumah</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 500px; margin: 20px auto; padding: 15px; background: #f4f4f9; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 15px; }
+        h2 { margin-top: 0; color: #333; font-size: 18px; }
+        .turn-box { font-size: 22px; font-weight: bold; color: #1a5276; background: #ebf5fb; padding: 15px; border-radius: 6px; text-align: center; }
+        label { display: block; margin-top: 10px; font-size: 14px; font-weight: bold; }
+        select, input, button { width: 100%; padding: 10px; margin-top: 5px; box-sizing: border-box; border-radius: 5px; border: 1px solid #ccc; }
+        button { background-color: #27ae60; color: white; border: none; font-weight: bold; cursor: pointer; margin-top: 15px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Giliran Mengisi Pure-It</h2>
+        <div class="turn-box" id="turnDisplay">Memuat...</div>
+        <p style="text-align:center; font-size:13px; color:#666; margin-top:10px;">
+            Terakhir diisi: <span id="lastDisplay">-</span>
+        </p>
+    </div>
+
+    <div class="card">
+        <h2>Konfirmasi Pengisian</h2>
+        <label>Upload Foto (Opsional):</label>
+        <input type="file" accept="image/*">
+        <button onclick="confirmFill()">Saya Sudah Isi Airnya!</button>
+    </div>
+
+    <div class="card">
+        <h2>Pengaturan Cuti</h2>
+        <label>Pilih Anggota:</label>
+        <select id="leaveUser">
+            <option value="Akmal">Akmal</option>
+            <option value="Alif">Alif</option>
+            <option value="Asad">Asad</option>
+            <option value="Edhel">Edhel</option>
+        </select>
+        <label>Cuti Sampai Tanggal:</label>
+        <input type="date" id="leaveDate">
+        <button onclick="setLeave()" style="background-color: #e67e22;">Set Cuti</button>
+    </div>
+
+    <script>
+        async function loadStatus() {
+            const res = await fetch('/api/status');
+            const data = await res.json();
+            document.getElementById('turnDisplay').innerText = "Giliran: " + data.currentTurn;
+            const tgl = new Date(data.lastFilledDate).toLocaleString('id-ID');
+            document.getElementById('lastDisplay').innerText = `${tgl} (oleh ${data.lastFilledBy})`;
+        }
+
+        async function confirmFill() {
+            const res = await fetch('/api/confirm', { method: 'POST' });
+            const data = await res.json();
+            alert(`✅ Terima kasih ${data.pengisi}! Giliran selanjutnya: ${data.nextUser}`);
+            loadStatus();
+        }
+
+        async function setLeave() {
+            const name = document.getElementById('leaveUser').value;
+            const leaveUntil = document.getElementById('leaveDate').value;
+            if(!leaveUntil) return alert("Pilih tanggal cuti!");
+
+            const res = await fetch('/api/leave', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, leaveUntil })
+            });
+            const data = await res.json();
+            alert(data.message);
+            loadStatus();
+        }
+
+        loadStatus();
+    </script>
+</body>
+</html>
