@@ -12,6 +12,7 @@
         label { display: block; margin-top: 10px; font-size: 14px; font-weight: bold; }
         select, input, button { width: 100%; padding: 10px; margin-top: 5px; box-sizing: border-box; border-radius: 5px; border: 1px solid #ccc; }
         button { background-color: #27ae60; color: white; border: none; font-weight: bold; cursor: pointer; margin-top: 15px; }
+        button:disabled { background-color: #95a5a6; }
     </style>
 </head>
 <body>
@@ -19,15 +20,16 @@
         <h2>Giliran Mengisi Pure-It</h2>
         <div class="turn-box" id="turnDisplay">Memuat...</div>
         <p style="text-align:center; font-size:13px; color:#666; margin-top:10px;">
-            Terakhir diisi: <span id="lastDisplay">-</span>
+            Terakhir diisi: <span id="lastDisplay">-</span><br><br>
+            <a id="photoLink" href="#" target="_blank" style="display:none; background:#3498db; color:white; padding:5px 10px; border-radius:4px; text-decoration:none; font-weight:bold;">🖼️ Lihat Foto Bukti</a>
         </p>
     </div>
 
     <div class="card">
         <h2>Konfirmasi Pengisian</h2>
         <label>Upload Foto (Opsional):</label>
-        <input type="file" accept="image/*">
-        <button onclick="confirmFill()">Saya Sudah Isi Airnya!</button>
+        <input type="file" id="photoInput" accept="image/*">
+        <button id="btnConfirm" onclick="confirmFill()">Saya Sudah Isi Airnya!</button>
     </div>
 
     <div class="card">
@@ -51,12 +53,60 @@
             document.getElementById('turnDisplay').innerText = "Giliran: " + data.currentTurn;
             const tgl = new Date(data.lastFilledDate).toLocaleString('id-ID');
             document.getElementById('lastDisplay').innerText = `${tgl} (oleh ${data.lastFilledBy})`;
+            
+            const photoLink = document.getElementById('photoLink');
+            if (data.lastPhotoUrl) {
+                photoLink.href = data.lastPhotoUrl;
+                photoLink.style.display = "inline-block";
+            } else {
+                photoLink.style.display = "none";
+            }
         }
 
         async function confirmFill() {
-            const res = await fetch('/api/confirm', { method: 'POST' });
+            const fileInput = document.getElementById('photoInput');
+            const file = fileInput.files[0];
+            const btn = document.getElementById('btnConfirm');
+            let photoUrl = "";
+            
+            btn.disabled = true;
+            btn.innerText = "Mengunggah Data...";
+
+            // 1. Upload ke ImgBB jika ada foto
+            if (file) {
+                const formData = new FormData();
+                formData.append("image", file);
+                
+                // GANTI TEKS DI BAWAH INI DENGAN API KEY IMGBB KAMU
+                const apiKey = 8d82653b3503eb4ecc78b2e6d4375e2c; 
+                
+                try {
+                    const imgRes = await fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const imgData = await imgRes.json();
+                    if(imgData.success) {
+                        photoUrl = imgData.data.url;
+                    }
+                } catch (e) {
+                    alert("Gagal upload foto, namun konfirmasi tetap dilanjutkan.");
+                }
+            }
+
+            // 2. Kirim status konfirmasi dan URL foto ke Server Node.js
+            const res = await fetch('/api/confirm', { 
+                method: 'POST', 
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ photoUrl: photoUrl })
+            });
             const data = await res.json();
+            
             alert(`✅ Terima kasih ${data.pengisi}! Giliran selanjutnya: ${data.nextUser}`);
+            
+            fileInput.value = ""; 
+            btn.disabled = false;
+            btn.innerText = "Saya Sudah Isi Airnya!";
             loadStatus();
         }
 
