@@ -71,11 +71,13 @@ app.get('/api/status', (req, res) => {
     currentTurn: currentUser.name,
     lastFilledDate: data.lastFilledDate,
     lastFilledBy: data.lastFilledBy,
+    lastPhotoUrl: data.lastPhotoUrl || "", 
     users: data.users
   });
 });
 
 app.post('/api/confirm', (req, res) => {
+  const { photoUrl } = req.body || {}; 
   const data = readData();
   const currIndex = data.users.findIndex(u => u.isCurrent);
   const pengisi = data.users[currIndex >= 0 ? currIndex : 0];
@@ -85,6 +87,7 @@ app.post('/api/confirm', (req, res) => {
   data.users.forEach((u, idx) => u.isCurrent = (idx === nextIdx));
   data.lastFilledDate = new Date().toISOString();
   data.lastFilledBy = pengisi.name;
+  data.lastPhotoUrl = photoUrl || ""; // Menyimpan link foto baru
   data.h1Sent = false;
   data.h2Sent = false;
 
